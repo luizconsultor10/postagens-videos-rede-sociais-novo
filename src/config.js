@@ -12,6 +12,9 @@ const DEFAULT_CONFIG = {
   instagramAccessToken: process.env.INSTAGRAM_ACCESS_TOKEN || '',
   instagramAccountId: process.env.INSTAGRAM_ACCOUNT_ID || '',
   publicBaseUrl: process.env.PUBLIC_BASE_URL || '',
+  tiktokClientKey: process.env.TIKTOK_CLIENT_KEY || '',
+  tiktokClientSecret: process.env.TIKTOK_CLIENT_SECRET || '',
+  tiktokRedirectUri: process.env.TIKTOK_REDIRECT_URI || '',
   tiktokAccessToken: process.env.TIKTOK_ACCESS_TOKEN || '',
 };
 

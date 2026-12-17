@@ -115,8 +115,13 @@
             <input type="text" id="cfgIgAccountId" placeholder="Cole seu Instagram Account ID" />
             <label>URL Pública (para o Instagram baixar o vídeo)</label>
             <input type="text" id="cfgPublicUrl" placeholder="Ex: https://seu-link.ngrok-free.app" />
-            <label>TikTok Access Token</label>
+            <label>TikTok Client Key</label>
+            <input type="text" id="cfgTtClientKey" placeholder="Cole seu TikTok Client Key" />
+            <label>TikTok Client Secret</label>
+            <input type="password" id="cfgTtClientSecret" placeholder="Cole seu TikTok Client Secret" />
+            <label>TikTok Access Token (ou conecte abaixo)</label>
             <input type="text" id="cfgTtToken" placeholder="Cole seu TikTok Access Token" />
+            <button type="button" id="btnConnectTikTok" style="margin-top:8px;background:#000;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;">Conectar TikTok</button>
           </div>
         </div>
         <div class="row">
@@ -285,6 +290,8 @@
       document.getElementById('cfgIgToken').value = cfg.instagramAccessToken || '';
       document.getElementById('cfgIgAccountId').value = cfg.instagramAccountId || '';
       document.getElementById('cfgPublicUrl').value = cfg.publicBaseUrl || '';
+      document.getElementById('cfgTtClientKey').value = cfg.tiktokClientKey || '';
+      document.getElementById('cfgTtClientSecret').value = cfg.tiktokClientSecret || '';
       document.getElementById('cfgTtToken').value = cfg.tiktokAccessToken || '';
     }
 
@@ -307,6 +314,8 @@
         instagramAccessToken: document.getElementById('cfgIgToken').value.trim(),
         instagramAccountId: document.getElementById('cfgIgAccountId').value.trim(),
         publicBaseUrl: document.getElementById('cfgPublicUrl').value.trim(),
+        tiktokClientKey: document.getElementById('cfgTtClientKey').value.trim(),
+        tiktokClientSecret: document.getElementById('cfgTtClientSecret').value.trim(),
         tiktokAccessToken: document.getElementById('cfgTtToken').value.trim(),
       };
       await fetch('/api/config', {
@@ -322,6 +331,20 @@
     loadStatus();
     loadPosts();
     setInterval(loadPosts, 15000);
+    document.getElementById('btnConnectTikTok').addEventListener('click', async () => {
+      const clientKey = document.getElementById('cfgTtClientKey').value.trim();
+      const clientSecret = document.getElementById('cfgTtClientSecret').value.trim();
+      if (!clientKey || !clientSecret) {
+        alert('Preencha o TikTok Client Key e o TikTok Client Secret antes de conectar.');
+        return;
+      }
+      await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tiktokClientKey: clientKey, tiktokClientSecret: clientSecret }),
+      });
+      window.location.href = '/auth/tiktok';
+    });
   </script>
 </body>
 </html>

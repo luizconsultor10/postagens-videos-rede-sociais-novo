@@ -163,6 +163,68 @@ app.get('/privacy', (req, res) => {
   </body></html>`);
 });
 
+// Autenticação OAuth do TikTok
+function getTikTokRedirectUri(req) {
+  const cfg = getConfig();
+  if (cfg.tiktokRedirectUri) return cfg.tiktokRedirectUri;
+  const proto = req.headers['x-forwarded-proto'] || req.protocol;
+  return `${proto}://${req.get('host')}/auth/tiktok/callback`;
+}
+
+app.get('/auth/tiktok', (req, res) => {
+  const cfg = getConfig();
+  if (!cfg.tiktokClientKey) {
+    return res.status(400).send('Configure o TikTok Client Key primeiro.');
+  }
+  const redirectUri = getTikTokRedirectUri(req);
+  const params = new URLSearchParams({
+    client_key: cfg.tiktokClientKey,
+    scope: 'user.info.basic,video.publish,video.upload',
+    response_type: 'code',
+    redirect_uri: redirectUri,
+    state: 'tiktok_auth',
+  });
+  res.redirect(`https://www.tiktok.com/v2/auth/authorize/?${params.toString()}`);
+});
+
+app.get('/auth/tiktok/callback', async (req, res) => {
+  const { code, error, error_description } = req.query;
+  if (error) {
+    return res.status(400).send(`Erro na autorização do TikTok: ${error_description || error}`);
+  }
+  if (!code) {
+    return res.status(400).send('Código de autorização não recebido.');
+  }
+  const cfg = getConfig();
+  if (!cfg.tiktokClientKey || !cfg.tiktokClientSecret) {
+    return res.status(400).send('TikTok Client Key ou Client Secret não configurados.');
+  }
+  try {
+    const axios = require('axios');
+    const body = new URLSearchParams({
+      client_key: cfg.tiktokClientKey,
+      client_secret: cfg.tiktokClientSecret,
+      code: String(code),
+      grant_type: 'authorization_code',
+      redirect_uri: getTikTokRedirectUri(req),
+    });
+    const tokenRes = await axios.post(
+      'https://open.tiktokapis.com/v2/oauth/token/',
+      body.toString(),
+      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+    );
+    const accessToken = tokenRes.data && tokenRes.data.access_token;
+    if (!accessToken) {
+      return res.status(400).send(`Falha ao obter Access Token: ${JSON.stringify(tokenRes.data)}`);
+    }
+    saveConfig({ tiktokAccessToken: accessToken });
+    res.redirect('/?tiktok_connected=1');
+  } catch (err) {
+    const detail = err.response ? JSON.stringify(err.response.data) : err.message;
+    res.status(500).send(`Erro ao trocar código por token: ${detail}`);
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);
   startScheduler();
