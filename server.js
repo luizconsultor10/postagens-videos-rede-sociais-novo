@@ -179,7 +179,7 @@ app.get('/auth/tiktok', (req, res) => {
   const redirectUri = getTikTokRedirectUri(req);
   const params = new URLSearchParams({
     client_key: cfg.tiktokClientKey,
-    scope: 'user.info.basic,video.publish,video.upload',
+    scope: 'user.info.basic,video.publish',
     response_type: 'code',
     redirect_uri: redirectUri,
     state: 'tiktok_auth',
